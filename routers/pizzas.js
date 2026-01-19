@@ -8,7 +8,7 @@ const router = express.Router();
 // mettiamo tutti gli endpoint qui
 router.get("/", pizzaController.index);
 
-router.get("/:id", pizzaController.showWithDetails);
+router.get("/:id", checkPizzaExists, pizzaController.showWithDetails);
 
 router.post("/", pizzaController.store);
 
@@ -16,6 +16,6 @@ router.put("/:id", pizzaController.update);
 
 router.patch("/:id", pizzaController.modify);
 
-router.delete("/:id", pizzaController.destroy);
+router.delete("/:id", checkPizzaExists, pizzaController.destroy);
 
 export default router;

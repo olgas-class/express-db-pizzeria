@@ -1,16 +1,11 @@
 import pizzeArray from "../data/menu.js";
 import connection from "../data/db.js";
 
-function index(req, res) {
-  const query = "SELECT * FROM `pizzas`";
+function index(req, res, next) {
+  const query = "SELECT * FROM `pizza`";
 
   connection.query(query, (err, result) => {
-    if (err) {
-      res.status(500);
-      return res.json({
-        message: "Internal server error",
-      });
-    }
+    if (err) return next(err);
 
     res.json({
       results: result,
@@ -18,49 +13,15 @@ function index(req, res) {
   });
 }
 
-function show(req, res) {
-  const id = req.params.id;
-  const query = "SELECT * FROM `pizzas` WHERE `pizzas`.`id` = ?";
-  connection.query(query, [id], (err, result) => {
-    if (err) {
-      res.status(500);
-      return res.json({
-        message: "Internal server error",
-      });
-    }
-
-    if (result.length === 0) {
-      res.status(404);
-      res.json({
-        message: "Pizza non trovata",
-      });
-    } else {
-      const pizza = result[0];
-      res.json(pizza);
-    }
-  });
+function show(req, res, next) {
+  const pizza = req.pizza;
+  res.json(pizza);
 }
 
-function showWithDetails(req, res) {
+function showWithDetails(req, res, next) {
   const id = req.params.id;
 
-  const pizzaQuery = "SELECT * FROM `pizzas` WHERE `id` = ?";
-
-  connection.query(pizzaQuery, [id], (err, pizzaResult) => {
-    if (err) {
-      res.status(500);
-      return res.json({
-        message: "Internal server error",
-      });
-    }
-
-    if (pizzaResult.length === 0) {
-      res.status(404);
-      return res.json({
-        message: "Pizza non trovata",
-      });
-    } else {
-      const ingredientsQuery = `
+  const ingredientsQuery = `
         SELECT ingredients.* 
         FROM ingredients
         INNER JOIN ingredient_pizza
@@ -68,22 +29,15 @@ function showWithDetails(req, res) {
         WHERE ingredient_pizza.pizza_id = ? 
       `;
 
-      connection.query(ingredientsQuery, [id], (err, ingredientsResult) => {
-        if (err) {
-          res.status(500);
-          return res.json({
-            message: "Internal server error",
-          });
-        }
+  connection.query(ingredientsQuery, [id], (err, ingredientsResult) => {
+    if (err) next(err);
 
-        const pizza = {
-          ...pizzaResult[0],
-          ingredients: ingredientsResult,
-        };
+    const pizza = {
+      ...req.pizza,
+      ingredients: ingredientsResult,
+    };
 
-        res.json(pizza);
-      });
-    }
+    res.json(pizza);
   });
 }
 
@@ -123,16 +77,11 @@ function modify(req, res) {
   res.send(`Modifica parziale di pizza ${id}`);
 }
 
-function destroy(req, res) {
+function destroy(req, res, next) {
   const id = req.params.id;
   const query = "DELETE FROM `pizzas` WHERE id = ?";
   connection.query(query, [id], (err) => {
-    if (err) {
-      res.status(500);
-      return res.json({
-        message: "Internal server error",
-      });
-    }
+    if (err) next(err);
     res.sendStatus(204);
   });
 }

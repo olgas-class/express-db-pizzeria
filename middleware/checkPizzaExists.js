@@ -1,19 +1,23 @@
-import pizzasArray from "../data/menu.js";
+import connection from "../data/db.js";
 function checkPizzaExists(req, res, next) {
-  const id = parseInt(req.params.id);
-  const pizza = pizzasArray.find((p) => p.id === id);
+  const id = req.params.id;
 
-  req.pizza = pizza;
+  const query = "SELECT * FROM `pizzas` WHERE `id` = ?";
 
-  if (pizza === undefined) {
-    res.status(404);
-    return res.json({
-      error: "Not found",
-      message: "Pizza non esiste",
-    });
-  }
+  connection.query(query, [id], (err, result) => {
+    if (err) next(err);
 
-  next();
+    if (result.length === 0) {
+      res.status(404);
+      return res.json({
+        error: "Not found",
+        message: "Pizza non esiste",
+      });
+    }
+
+    req.pizza = result[0];
+    next();
+  });
 }
 
 export default checkPizzaExists;
